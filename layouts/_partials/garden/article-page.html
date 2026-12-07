@@ -1,0 +1,121 @@
+{{- $isStandalone := eq .Section "" -}}
+{{- $disableSidebar := or $isStandalone (.Params.sidebar.hide | default false) -}}
+<div class="hx:mx-auto hx:flex hextra-max-page-width">
+  {{ partial "sidebar.html" (dict "context" . "disableSidebar" $disableSidebar "displayPlaceholder" $isStandalone) }}
+  {{ partial "toc.html" . }}
+  <article class="hx:w-full hx:break-words hx:flex hx:min-h-[calc(100vh-var(--hextra-navbar-height))] hx:min-w-0 hx:justify-center hx:pb-8 hx:pr-[calc(env(safe-area-inset-right)-1.5rem)]">
+    <main id="content" class="hx:w-full hx:min-w-0 hextra-max-content-width hx:px-6 hx:pt-4 hx:md:px-12">
+      {{ partial "custom/page-begin.html" . }}
+      {{ partial "breadcrumb.html" (dict "page" . "enable" (not $isStandalone)) }}
+
+      <div class="content" data-gd-article>
+        {{ if .Title }}
+          <div class="hx:flex hx:flex-col hx:sm:flex-row hx:items-start hx:sm:items-center hx:sm:justify-between hx:gap-4 hx:mt-2 hx:mb-2">
+            <h1 class="hx:mb-0">{{ .Title }}</h1>
+            {{ partial "components/page-context-menu" . }}
+          </div>
+        {{ end }}
+
+        {{- if not $isStandalone -}}
+          <div class="gd-article-meta">
+            {{- with .FirstSection -}}
+              <a class="gd-meta-section" href="{{ .RelPermalink }}">{{ .Title }}</a>
+            {{- end -}}
+            {{- with .Date -}}
+              <span class="gd-meta-sep" aria-hidden="true">·</span>
+              <time datetime="{{ .Format "2006-01-02" }}">{{ .Format "2006年1月2日" }}</time>
+            {{- end -}}
+            {{- with .Params.status -}}
+              <span class="gd-meta-sep" aria-hidden="true">·</span>
+              {{- partial "garden/status-badge.html" (dict "status" . "compact" false) -}}
+            {{- end -}}
+            {{- if gt .ReadingTime 0 -}}
+              <span class="gd-meta-sep" aria-hidden="true">·</span>
+              <span>约 {{ .ReadingTime }} 分钟</span>
+            {{- end -}}
+            <span class="gd-ann-toolbar" data-gd-ann-toolbar hidden>
+              <span class="gd-meta-sep" aria-hidden="true">·</span>
+              <button type="button" class="gd-ann-toggle-all" data-gd-ann-toggle-all aria-pressed="false"></button>
+            </span>
+          </div>
+        {{- else -}}
+          <div class="gd-article-meta gd-article-meta--minimal">
+            <span class="gd-ann-toolbar" data-gd-ann-toolbar hidden>
+              <button type="button" class="gd-ann-toggle-all" data-gd-ann-toggle-all aria-pressed="false"></button>
+            </span>
+          </div>
+        {{- end -}}
+
+        {{- with .Params.externalUrl -}}
+          {{- $ext := printf "%v" . -}}
+          {{- $host := (urls.Parse $ext).Host -}}
+          <div class="gd-source-card">
+            <div class="gd-source-row">
+              <span class="gd-source-label">外链来源</span>
+              <a class="gd-source-link" href="{{ $ext | safeURL }}" target="_blank" rel="noopener noreferrer">
+                <span>{{ $host | default $ext }}</span>
+                <span aria-hidden="true">↗</span>
+              </a>
+            </div>
+            {{- with $.Params.quote -}}
+              <p class="gd-source-quote">“{{ . }}”</p>
+            {{- end -}}
+          </div>
+        {{- end -}}
+
+        {{- with .Params.tldr -}}
+          <aside class="gd-tldr" aria-label="TL;DR">
+            <div class="gd-tldr-label">AI · TL;DR</div>
+            <div class="gd-tldr-body">{{ . | markdownify }}</div>
+          </aside>
+        {{- end -}}
+
+        {{ partial "custom/content-begin.html" . }}
+        {{ .Content }}
+        {{ partial "custom/content-end.html" . }}
+      </div>
+
+      {{- with .Params.attachments -}}
+        <section class="gd-attachments" aria-label="附件">
+          <h2 class="gd-attachments-title">附件（{{ len . }}）</h2>
+          <ul class="gd-attachments-list">
+            {{- range . -}}
+              {{- $rawFile := printf "%v" (.file | default "") -}}
+              {{- $href := $rawFile -}}
+              {{- if and (ne $rawFile "") (not (hasPrefix $rawFile "http://")) (not (hasPrefix $rawFile "https://")) -}}
+                {{- $clean := strings.TrimPrefix "./" $rawFile -}}
+                {{- with $.Resources.Get $clean -}}
+                  {{- $href = .RelPermalink -}}
+                {{- else -}}
+                  {{- if hasPrefix $rawFile "/" -}}
+                    {{- $href = relURL (strings.TrimPrefix "/" $rawFile) -}}
+                  {{- end -}}
+                {{- end -}}
+              {{- end -}}
+              <li class="gd-attachments-item">
+                <a class="gd-attachments-link" href="{{ $href | safeURL }}" download>
+                  <span class="gd-attachments-info">
+                    <span class="gd-attachments-name">{{ .name | default (path.Base $rawFile) }}</span>
+                    {{- with .desc }}<span class="gd-attachments-desc">{{ . }}</span>{{ end -}}
+                  </span>
+                  <span class="gd-attachments-action" aria-hidden="true">下载 ↓</span>
+                </a>
+              </li>
+            {{- end -}}
+          </ul>
+        </section>
+      {{- end -}}
+
+      {{- if not $isStandalone -}}
+        {{- partial "garden/backlinks.html" . -}}
+      {{- end -}}
+
+      {{- partial "components/last-updated.html" . -}}
+      {{- if and (not $isStandalone) (site.Params.page.displayPagination | default true) -}}
+        {{- partial "components/pager.html" . -}}
+      {{- end -}}
+      {{- partial "components/comments.html" . -}}
+      {{ partial "custom/page-end.html" . }}
+    </main>
+  </article>
+</div>

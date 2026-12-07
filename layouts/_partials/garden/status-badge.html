@@ -1,0 +1,15 @@
+{{- /* Usage: partial "garden/status-badge.html" (dict "status" .Params.status "compact" true) */ -}}
+{{- $raw := lower (printf "%v" (.status | default "")) -}}
+{{- $compact := .compact | default false -}}
+{{- $labels := dict
+  "wip" "WIP"
+  "seedling" "幼苗"
+  "budding" "生长中"
+  "evergreen" "常青"
+-}}
+{{- with index $labels $raw -}}
+  <span class="gd-status gd-status--{{ $raw }}{{ if $compact }} gd-status--compact{{ end }}" data-status="{{ $raw }}">
+    <span class="gd-status-dot" aria-hidden="true"></span>
+    <span>{{ . }}</span>
+  </span>
+{{- end -}}

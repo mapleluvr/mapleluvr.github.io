@@ -1,0 +1,7 @@
+public/
+resources/_gen/
+.hugo_build.lock
+node_modules/
+Articles/
+.DS_Store
+Thumbs.db

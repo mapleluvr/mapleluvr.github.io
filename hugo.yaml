@@ -1,0 +1,189 @@
+# Hugo + Hextra 数字花园配置
+# 部署到 GitHub Pages 前，请把 baseURL 改成你的实际地址：
+#   - 个人主页仓库 (<user>.github.io): "https://<user>.github.io/"
+#   - 项目子路径仓库 (<user>.github.io/<repo>): "https://<user>.github.io/<repo>/"
+baseURL: "https://mapleluvr.github.io/"
+title: "Garden"
+theme: hextra
+
+defaultContentLanguage: zh-cn
+locale: zh-CN
+hasCJKLanguage: true
+enableRobotsTXT: true
+# 完成首次 git commit 后可改为 true，以自动读取 Git 最近修改时间
+enableGitInfo: false
+enableInlineShortcodes: true
+
+outputs:
+  home: [html, rss, llms]
+  page: [html, markdown]
+  section: [html, rss, markdown]
+
+taxonomies:
+  tag: tags
+  series: series
+
+markup:
+  highlight:
+    noClasses: false
+  goldmark:
+    renderer:
+      unsafe: true
+    extensions:
+      footnote: true
+      extras:
+        mark:
+          enable: true
+      passthrough:
+        enable: true
+        delimiters:
+          block: [["\\[", "\\]"], ["$$", "$$"]]
+          inline: [["\\(", "\\)"]]
+
+menu:
+  main:
+    - identifier: all
+      name: 全部
+      pageRef: /
+      weight: 1
+    - identifier: essays
+      name: 随笔
+      pageRef: /essays
+      weight: 2
+    - identifier: engineering
+      name: 技术
+      pageRef: /engineering
+      weight: 3
+    - identifier: links
+      name: 链接
+      pageRef: /links
+      weight: 4
+    - identifier: inbox
+      name: 杂记
+      pageRef: /inbox
+      weight: 5
+    - identifier: archives
+      name: 归档
+      pageRef: /archives
+      weight: 6
+    - name: Search
+      weight: 7
+      params:
+        type: search
+    - name: Theme
+      weight: 8
+      params:
+        type: theme-toggle
+    - name: GitHub
+      weight: 9
+      url: "https://github.com/mapleluvr/mapleluvr.github.io"
+      params:
+        icon: github
+
+  sidebar:
+    - identifier: sep-more
+      name: 更多
+      params:
+        type: separator
+      weight: 1
+    - identifier: sb-all
+      name: 全部内容
+      pageRef: /
+      weight: 2
+    - identifier: sb-archives
+      name: 时间归档
+      pageRef: /archives
+      weight: 3
+    - identifier: sb-about
+      name: 关于
+      pageRef: /about
+      weight: 4
+
+params:
+  description: "个人数字花园：专栏长文、技术图表、链接摘录与进行中的杂记。"
+  externalLinkDecoration: true
+
+  navbar:
+    displayTitle: true
+    displayLogo: false
+    width: wide
+
+  theme:
+    # light | dark | system
+    default: dark
+    displayToggle: true
+
+  footer:
+    enable: true
+    displayCopyright: true
+    displayPoweredBy: false
+    width: wide
+
+  displayUpdatedDate: true
+  dateFormat: "2006年1月2日"
+  displayUpdatedAuthor: false
+
+  search:
+    enable: true
+    type: flexsearch
+    flexsearch:
+      index: content
+      # full 分词支持中文句内子串匹配
+      tokenize: full
+      # 本地离线资产，避免构建期受代理/DNS 限制（删掉此行即回退默认 CDN）
+      js: lib/flexsearch.bundle.min.js
+
+  toc:
+    displayTags: true
+
+  highlight:
+    copy:
+      enable: true
+      display: hover
+
+  page:
+    # normal (80rem) | wide (90rem) | full (100%)
+    width: normal
+    displayPagination: true
+    contextMenu:
+      enable: true
+
+  blog:
+    list:
+      displayTags: false
+      sortBy: date
+      sortOrder: desc
+    article:
+      displayPagination: true
+
+  archives:
+    dateFormat: "01-02"
+
+  imageZoom:
+    enable: true
+    js: lib/medium-zoom.min.js
+
+  mermaid:
+    js: lib/mermaid.min.js
+
+  math:
+    engine: katex
+    katex:
+      css: lib/katex.min.css
+
+  editURL:
+    enable: true
+    base: "https://github.com/mapleluvr/mapleluvr.github.io/edit/main/content"
+
+  # 接入 Giscus 评论：https://giscus.app/zh-CN
+  comments:
+    enable: false
+    type: giscus
+    giscus:
+      repo: "mapleluvr/mapleluvr.github.io"
+      repoId: ""
+      category: "Announcements"
+      categoryId: ""
+      mapping: pathname
+      lang: zh-CN
+      theme: noborder_dark

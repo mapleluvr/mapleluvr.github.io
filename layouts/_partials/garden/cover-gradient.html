@@ -1,0 +1,88 @@
+{{- /* Resolves cover image from frontmatter `cover`, bundle `cover.*`/`feature.*`, or renders a deterministic atmospheric SVG gradient. */ -}}
+{{- $page := . -}}
+{{- $coverSrc := "" -}}
+{{- $alt := $page.Title -}}
+
+{{- with $page.Params.cover -}}
+  {{- $raw := printf "%v" . -}}
+  {{- if ne $raw "" -}}
+    {{- if or (hasPrefix $raw "http://") (hasPrefix $raw "https://") -}}
+      {{- $coverSrc = $raw -}}
+    {{- else if hasPrefix $raw "/" -}}
+      {{- with or ($page.Resources.Get $raw) (resources.Get $raw) -}}
+        {{- $coverSrc = .RelPermalink -}}
+      {{- else -}}
+        {{- $coverSrc = relURL (strings.TrimPrefix "/" $raw) -}}
+      {{- end -}}
+    {{- else -}}
+      {{- $clean := strings.TrimPrefix "./" $raw -}}
+      {{- with $page.Resources.Get $clean -}}
+        {{- $coverSrc = .RelPermalink -}}
+      {{- else -}}
+        {{- $coverSrc = $raw -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- if eq $coverSrc "" -}}
+  {{- with $page.Resources.GetMatch "{cover,feature}.{jpg,jpeg,png,webp,avif,svg}" -}}
+    {{- $coverSrc = .RelPermalink -}}
+  {{- end -}}
+{{- end -}}
+
+{{- if ne $coverSrc "" -}}
+  <img class="gd-card-img" src="{{ $coverSrc | safeURL }}" alt="{{ $alt }}" loading="lazy" decoding="async" />
+{{- else -}}
+  {{- $seed := hash.FNV32a $page.RelPermalink -}}
+  {{- $palettes := slice
+    (slice "#5b6cf9" "#a88bfa" "#dbe4ff" "#2e2a72")
+    (slice "#38bdf8" "#b6e3ff" "#6ee7b7" "#1e3a5f")
+    (slice "#7c83fd" "#c4b5fd" "#f5d0fe" "#312e81")
+    (slice "#60a5fa" "#93c5fd" "#e0f2fe" "#1e293b")
+    (slice "#f4a29e" "#fbcfe8" "#fde68a" "#4a334d")
+    (slice "#67e8f9" "#c7d2fe" "#e2e8f0" "#164e63")
+    (slice "#818cf8" "#60a5fa" "#a7f3d0" "#1f2937")
+    (slice "#c084fc" "#fda4af" "#fed7aa" "#3b1f47")
+  -}}
+  {{- $idx := mod $seed (len $palettes) -}}
+  {{- $p := index $palettes $idx -}}
+  {{- $c0 := index $p 0 -}}
+  {{- $c1 := index $p 1 -}}
+  {{- $c2 := index $p 2 -}}
+  {{- $c3 := index $p 3 -}}
+  {{- $ax := add 18 (mod $seed 56) -}}
+  {{- $ay := add 16 (mod (div $seed 7) 58) -}}
+  {{- $bx := add 28 (mod (div $seed 13) 56) -}}
+  {{- $by := add 24 (mod (div $seed 19) 56) -}}
+  {{- $cx := add 10 (mod (div $seed 29) 75) -}}
+  {{- $cy := add 12 (mod (div $seed 37) 75) -}}
+  {{- $gid := printf "gdg-%d" $seed -}}
+  <svg class="gd-card-svg" viewBox="0 0 600 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="{{ $gid }}-base" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="{{ $c3 }}" />
+        <stop offset="52%" stop-color="{{ $c0 }}" />
+        <stop offset="100%" stop-color="{{ $c1 }}" />
+      </linearGradient>
+      <radialGradient id="{{ $gid }}-r1" cx="{{ $ax }}%" cy="{{ $ay }}%" r="68%">
+        <stop offset="0%" stop-color="{{ $c2 }}" stop-opacity="0.92" />
+        <stop offset="55%" stop-color="{{ $c1 }}" stop-opacity="0.45" />
+        <stop offset="100%" stop-color="{{ $c0 }}" stop-opacity="0" />
+      </radialGradient>
+      <radialGradient id="{{ $gid }}-r2" cx="{{ $bx }}%" cy="{{ $by }}%" r="62%">
+        <stop offset="0%" stop-color="{{ $c0 }}" stop-opacity="0.88" />
+        <stop offset="60%" stop-color="{{ $c3 }}" stop-opacity="0.32" />
+        <stop offset="100%" stop-color="{{ $c3 }}" stop-opacity="0" />
+      </radialGradient>
+      <radialGradient id="{{ $gid }}-r3" cx="{{ $cx }}%" cy="{{ $cy }}%" r="48%">
+        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.42" />
+        <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+      </radialGradient>
+    </defs>
+    <rect width="600" height="600" fill="url(#{{ $gid }}-base)" />
+    <rect width="600" height="600" fill="url(#{{ $gid }}-r1)" />
+    <rect width="600" height="600" fill="url(#{{ $gid }}-r2)" />
+    <rect width="600" height="600" fill="url(#{{ $gid }}-r3)" />
+  </svg>
+{{- end -}}

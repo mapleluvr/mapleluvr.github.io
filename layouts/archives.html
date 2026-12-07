@@ -1,0 +1,57 @@
+{{ define "main" }}
+  {{- $dateFormat := site.Params.archives.dateFormat | default "01-02" -}}
+  {{- $pages := slice -}}
+  {{- range site.RegularPages -}}
+    {{- if and (ne .Section "") (not .Params.unlisted) (not .Params.gardenExclude) -}}
+      {{- $pages = $pages | append . -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $groups := (sort $pages "Date" "desc").GroupByDate "2006" "desc" -}}
+
+  {{ partial "sidebar.html" (dict "context" . "disableSidebar" true "displayPlaceholder" false) }}
+
+  <div class="gd-index-wrap">
+    <main id="content" class="gd-index-main gd-archives-main">
+      {{ partial "custom/page-begin.html" . }}
+      <header class="gd-index-header">
+        <div class="gd-index-title-row">
+          <h1 class="gd-index-title">{{ .Title }}</h1>
+          <span class="gd-archive-total">共 {{ len $pages }} 篇</span>
+        </div>
+      </header>
+
+      {{- if $groups -}}
+        {{- range $groups -}}
+          <section class="gd-archive-year">
+            <h2 class="gd-archive-year-heading">{{ .Key }}</h2>
+            <ul class="gd-archive-list">
+              {{- range .Pages -}}
+                <li class="gd-archive-row">
+                  <a class="gd-archive-link" href="{{ .RelPermalink }}">
+                    <span class="gd-archive-title">
+                      {{- .Title -}}
+                      {{- if .Params.externalUrl }} <span class="gd-ext-arrow" aria-hidden="true">↗</span>{{ end -}}
+                    </span>
+                    <span class="gd-archive-meta">
+                      {{- with .FirstSection }}<span class="gd-archive-sec">{{ .Title }}</span>{{ end -}}
+                      {{- with .Params.status -}}
+                        {{- if ne (lower .) "evergreen" -}}
+                          {{- partial "garden/status-badge.html" (dict "status" . "compact" true) -}}
+                        {{- end -}}
+                      {{- end -}}
+                      <time class="gd-archive-date" datetime="{{ .Date.Format "2006-01-02" }}">{{ time.Format $dateFormat .Date }}</time>
+                    </span>
+                  </a>
+                </li>
+              {{- end -}}
+            </ul>
+          </section>
+        {{- end -}}
+      {{- else -}}
+        <p class="gd-empty">暂无归档内容。</p>
+      {{- end -}}
+
+      {{ partial "custom/page-end.html" . }}
+    </main>
+  </div>
+{{ end }}

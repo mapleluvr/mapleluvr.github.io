@@ -1,0 +1,16 @@
+{{- /* Minimalist border-hairline external link card without build-time network latency.
+     Usage: {{< linkcard url="https://..." title="..." desc="..." >}} */ -}}
+{{- $url := .Get "url" | default "" -}}
+{{- $title := .Get "title" | default $url -}}
+{{- $desc := .Get "desc" | default "" -}}
+{{- $host := (urls.Parse $url).Host | default $url -}}
+<a class="gd-linkcard" href="{{ $url | safeURL }}" target="_blank" rel="noopener noreferrer">
+  <span class="gd-linkcard-top">
+    <span class="gd-linkcard-title">{{ $title }}</span>
+    <span class="gd-linkcard-arrow" aria-hidden="true">↗</span>
+  </span>
+  {{- with $desc -}}
+    <span class="gd-linkcard-desc">{{ . }}</span>
+  {{- end -}}
+  <span class="gd-linkcard-host">{{ $host }}</span>
+</a>

@@ -1,0 +1,44 @@
+{{- /* Lightweight build-time backlinks scanner across non-unlisted regular pages */ -}}
+{{- $current := . -}}
+{{- $targetRel := $current.RelPermalink -}}
+{{- $targetTrim := strings.TrimSuffix "/" $targetRel -}}
+{{- $baseName := "" -}}
+{{- with $current.File -}}
+  {{- $baseName = .ContentBaseName -}}
+{{- end -}}
+{{- $backlinks := slice -}}
+
+{{- range site.RegularPages -}}
+  {{- if or (eq .RelPermalink $targetRel) (.Params.unlisted) (eq .Section "") -}}
+    {{- continue -}}
+  {{- end -}}
+  {{- $raw := .RawContent -}}
+  {{- $matched := false -}}
+  {{- if or (strings.Contains $raw $targetRel) (and (ne $targetTrim "") (strings.Contains $raw (printf "(%s)" $targetTrim))) -}}
+    {{- $matched = true -}}
+  {{- else if and (ne $baseName "") (or (strings.Contains $raw (printf "/%s/" $baseName)) (strings.Contains $raw (printf "/%s.md" $baseName)) (strings.Contains $raw (printf "/%s)" $baseName)) (strings.Contains $raw (printf "[[%s]]" $baseName))) -}}
+    {{- $matched = true -}}
+  {{- end -}}
+  {{- if $matched -}}
+    {{- $backlinks = $backlinks | append . -}}
+  {{- end -}}
+{{- end -}}
+
+{{- if gt (len $backlinks) 0 -}}
+  <section class="gd-backlinks" aria-label="反向链接">
+    <h2 class="gd-backlinks-title">反向链接（{{ len $backlinks }}）</h2>
+    <ul class="gd-backlinks-list">
+      {{- range $backlinks.ByDate.Reverse -}}
+        <li class="gd-backlinks-item">
+          <a class="gd-backlinks-link" href="{{ .RelPermalink }}">
+            <span class="gd-backlinks-name">{{ .Title }}</span>
+            <span class="gd-backlinks-meta">
+              {{- with .FirstSection }}{{ .Title }}{{ end -}}
+              {{- with .Date }} · {{ .Format "2006-01-02" }}{{ end -}}
+            </span>
+          </a>
+        </li>
+      {{- end -}}
+    </ul>
+  </section>
+{{- end -}}

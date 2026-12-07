@@ -1,0 +1,235 @@
+{{- /* OpenAI News-style minimalist gallery / list index for Homepage and Column sections */ -}}
+{{- $ctx := . -}}
+{{- $isHome := $ctx.IsHome -}}
+{{- $sections := (where site.Sections "Params.gardenExclude" "!=" true).ByWeight -}}
+
+{{- $rawPages := slice -}}
+{{- if $isHome -}}
+  {{- range site.RegularPages -}}
+    {{- if and (ne .Section "") (not .Params.unlisted) (not .Params.gardenExclude) -}}
+      {{- $rawPages = $rawPages | append . -}}
+    {{- end -}}
+  {{- end -}}
+{{- else -}}
+  {{- range $ctx.RegularPagesRecursive -}}
+    {{- if and (not .Params.unlisted) (not .Params.gardenExclude) -}}
+      {{- $rawPages = $rawPages | append . -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $pages := sort $rawPages "Date" "desc" -}}
+
+{{- /* Collect unique tags present in current page set */ -}}
+{{- $tagCounts := dict -}}
+{{- range $pages -}}
+  {{- range (.Params.tags | default slice) -}}
+    {{- $t := printf "%v" . -}}
+    {{- $c := index $tagCounts $t | default 0 -}}
+    {{- $tagCounts = merge $tagCounts (dict $t (add $c 1)) -}}
+  {{- end -}}
+{{- end -}}
+
+{{- $pageTitle := cond $isHome ($ctx.Params.heading | default "全部") $ctx.Title -}}
+{{- $rssFormat := $ctx.OutputFormats.Get "rss" -}}
+
+{{/* Keep Hextra mobile sidebar drawer available on index pages */}}
+{{ partial "sidebar.html" (dict "context" $ctx "disableSidebar" true "displayPlaceholder" false) }}
+
+<div class="gd-index-wrap" data-gd-index data-is-home="{{ cond $isHome "1" "0" }}" data-default-section="{{ cond $isHome "all" $ctx.FirstSection.Section }}">
+  <main id="content" class="gd-index-main">
+    {{ partial "custom/page-begin.html" $ctx }}
+
+    <header class="gd-index-header">
+      <div class="gd-index-title-row">
+        <h1 class="gd-index-title" data-gd-heading>{{ $pageTitle }}</h1>
+        {{- with $rssFormat -}}
+          <a class="gd-rss-link" href="{{ .RelPermalink }}" title="RSS 订阅" aria-label="RSS 订阅">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 11a9 9 0 0 1 9 9" />
+              <path d="M4 4a16 16 0 0 1 16 16" />
+              <circle cx="5" cy="19" r="1.2" fill="currentColor" />
+            </svg>
+            <span>RSS</span>
+          </a>
+        {{- end -}}
+      </div>
+      {{- with $ctx.Params.subtitle -}}
+        <p class="gd-index-subtitle">{{ . }}</p>
+      {{- end -}}
+    </header>
+
+    <div class="gd-toolbar" role="region" aria-label="专栏导航与筛选">
+      <nav class="gd-tabs" aria-label="专栏分类">
+        <a
+          href="{{ site.Home.RelPermalink }}"
+          class="gd-tab{{ if $isHome }} is-active{{ end }}"
+          data-gd-tab="all"
+          data-gd-label="全部"
+          {{ if $isHome }}aria-current="page"{{ end }}
+        >全部</a>
+        {{- range $sections -}}
+          {{- $secKey := .Section -}}
+          {{- $isActive := and (not $isHome) (eq $ctx.FirstSection.Section $secKey) -}}
+          <a
+            href="{{ .RelPermalink }}"
+            class="gd-tab{{ if $isActive }} is-active{{ end }}"
+            data-gd-tab="{{ $secKey }}"
+            data-gd-label="{{ .Title }}"
+            {{ if $isActive }}aria-current="page"{{ end }}
+          >{{ .Title }}</a>
+        {{- end -}}
+      </nav>
+
+      <div class="gd-controls">
+        <button
+          type="button"
+          class="gd-ctrl-btn"
+          data-gd-filter-toggle
+          aria-expanded="false"
+          aria-controls="gd-filter-drawer"
+        >
+          <span>筛选</span>
+          <span class="gd-filter-count" data-gd-filter-count hidden></span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <line x1="4" y1="6" x2="20" y2="6" />
+            <line x1="7" y1="12" x2="17" y2="12" />
+            <line x1="10" y1="18" x2="14" y2="18" />
+          </svg>
+        </button>
+
+        <label class="gd-sort-wrap" aria-label="排序方式">
+          <select class="gd-sort-select" data-gd-sort aria-label="排序方式">
+            <option value="date-desc">最新</option>
+            <option value="updated-desc">最近更新</option>
+            <option value="date-asc">最早</option>
+            <option value="title-asc">标题 A–Z</option>
+          </select>
+        </label>
+
+        <div class="gd-view-switch" role="group" aria-label="视图切换">
+          <button
+            type="button"
+            class="gd-view-btn is-active"
+            data-gd-view="grid"
+            title="网格视图（显示封面）"
+            aria-label="切换卡片以显示媒体"
+            aria-pressed="true"
+          >
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              <rect x="1.5" y="1.5" width="5" height="5" rx="1" />
+              <rect x="9.5" y="1.5" width="5" height="5" rx="1" />
+              <rect x="1.5" y="9.5" width="5" height="5" rx="1" />
+              <rect x="9.5" y="9.5" width="5" height="5" rx="1" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            class="gd-view-btn"
+            data-gd-view="list"
+            title="列表视图（隐藏封面）"
+            aria-label="切换卡片以隐藏媒体"
+            aria-pressed="false"
+          >
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+              <line x1="2" y1="3.5" x2="14" y2="3.5" />
+              <line x1="2" y1="8" x2="14" y2="8" />
+              <line x1="2" y1="12.5" x2="14" y2="12.5" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="gd-filter-drawer" class="gd-filter-drawer" data-gd-filter-drawer hidden>
+      <div class="gd-filter-group">
+        <span class="gd-filter-label">状态</span>
+        <div class="gd-chip-row">
+          <button type="button" class="gd-chip is-active" data-gd-status="all">全部</button>
+          <button type="button" class="gd-chip" data-gd-status="wip">WIP</button>
+          <button type="button" class="gd-chip" data-gd-status="seedling">幼苗</button>
+          <button type="button" class="gd-chip" data-gd-status="budding">生长中</button>
+          <button type="button" class="gd-chip" data-gd-status="evergreen">常青</button>
+        </div>
+      </div>
+      <div class="gd-filter-group">
+        <span class="gd-filter-label">属性</span>
+        <div class="gd-chip-row">
+          <button type="button" class="gd-chip is-active" data-gd-flag="all">不限</button>
+          <button type="button" class="gd-chip" data-gd-flag="annotated">含批注</button>
+          <button type="button" class="gd-chip" data-gd-flag="external">外链书签</button>
+        </div>
+      </div>
+      {{- if gt (len $tagCounts) 0 -}}
+        <div class="gd-filter-group">
+          <span class="gd-filter-label">标签</span>
+          <div class="gd-chip-row">
+            <button type="button" class="gd-chip is-active" data-gd-tag="all">全部</button>
+            {{- range $tag, $count := $tagCounts -}}
+              <button type="button" class="gd-chip" data-gd-tag="{{ lower $tag }}">{{ $tag }}</button>
+            {{- end -}}
+          </div>
+        </div>
+      {{- end -}}
+      <div class="gd-filter-actions">
+        <button type="button" class="gd-reset-btn" data-gd-reset>重置筛选</button>
+      </div>
+    </div>
+
+    {{- if gt (len $pages) 0 -}}
+      <section class="gd-feed gd-feed--grid" data-gd-feed aria-label="内容列表">
+        {{- range $pages -}}
+          {{- $sec := .FirstSection -}}
+          {{- $secKey := $sec.Section -}}
+          {{- $secTitle := $sec.Title | default $secKey -}}
+          {{- $status := lower (printf "%v" (.Params.status | default "")) -}}
+          {{- $tagsLower := slice -}}
+          {{- range (.Params.tags | default slice) -}}
+            {{- $tagsLower = $tagsLower | append (lower (printf "%v" .)) -}}
+          {{- end -}}
+          {{- $extUrl := .Params.externalUrl | default "" -}}
+          {{- $hasAnn := or (gt (len (findRE `\[\^(agent|note|ann)-` .RawContent 1)) 0) (gt (len (findRE `==\[\^` .RawContent 1)) 0) (gt (len (findRE `\[\^[^\]]+\]:\s*\[(agent|ai|note|author|me|human)` .RawContent 1)) 0) -}}
+          {{- $dateFmt := .Date.Format "2006年1月2日" -}}
+          {{- $isoDate := .Date.Format "2006-01-02" -}}
+          <article
+            class="gd-card"
+            data-gd-item
+            data-section="{{ $secKey }}"
+            data-status="{{ $status }}"
+            data-date="{{ .Date.Unix }}"
+            data-updated="{{ .Lastmod.Unix }}"
+            data-title="{{ lower .Title }}"
+            data-tags="{{ delimit $tagsLower "," }}"
+            data-external="{{ cond (ne $extUrl "") "1" "0" }}"
+            data-annotated="{{ cond $hasAnn "1" "0" }}"
+          >
+            <a class="gd-card-link" href="{{ .RelPermalink }}">
+              <div class="gd-card-media">
+                {{- partial "garden/cover-gradient.html" . -}}
+              </div>
+              <div class="gd-card-body">
+                <h2 class="gd-card-title">
+                  <span>{{ .Title }}</span>
+                  {{- if ne $extUrl "" -}}
+                    <span class="gd-ext-arrow" aria-hidden="true">↗</span>
+                  {{- end -}}
+                </h2>
+                <div class="gd-card-meta">
+                  <span class="gd-card-cat">{{ $secTitle }}</span>
+                  {{- if and (ne $status "") (ne $status "evergreen") -}}
+                    {{- partial "garden/status-badge.html" (dict "status" $status "compact" true) -}}
+                  {{- end -}}
+                  <time class="gd-card-date" datetime="{{ $isoDate }}">{{ $dateFmt }}</time>
+                </div>
+              </div>
+            </a>
+          </article>
+        {{- end -}}
+      </section>
+      <p class="gd-empty" data-gd-empty hidden>当前筛选条件下没有内容。<button type="button" class="gd-empty-reset" data-gd-reset>清除筛选</button></p>
+    {{- else -}}
+      <p class="gd-empty">该专栏暂时还没有内容。</p>
+    {{- end -}}
+
+    {{ partial "custom/page-end.html" $ctx }}
+  </main>
+</div>
