@@ -187,7 +187,7 @@
             {{- $tagsLower = $tagsLower | append (lower (printf "%v" .)) -}}
           {{- end -}}
           {{- $extUrl := .Params.externalUrl | default "" -}}
-          {{- $hasAnn := or (gt (len (findRE `\[\^(agent|note|ann)-` .RawContent 1)) 0) (gt (len (findRE `==\[\^` .RawContent 1)) 0) (gt (len (findRE `\[\^[^\]]+\]:\s*\[(agent|ai|note|author|me|human)` .RawContent 1)) 0) -}}
+          {{- $hasAnn := or (gt (len (findRE `\[\^(tari|agent|note|ann)-` .RawContent 1)) 0) (gt (len (findRE `==\[\^` .RawContent 1)) 0) (gt (len (findRE `\[\^[^\]]+\]:\s*\[(tari|agent|ai|note|author|me|human)` .RawContent 1)) 0) -}}
           {{- $dateFmt := .Date.Format "2006年1月2日" -}}
           {{- $isoDate := .Date.Format "2006-01-02" -}}
           <article

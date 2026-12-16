@@ -1,13 +1,14 @@
 // Unified inline dashed-underline expandable annotations (desktop & mobile).
 // Turns pure Markdown footnotes:
 //   1. `==annotated phrase==[^agent-1]` (or `==phrase==[^1]`)
-//   2. `sentence.[^agent-2]` (id starting with agent-/note-/ann- or body prefixed with [agent...]/[note...]/[author...])
+//   2. `sentence.[^agent-2]` (id starting with tari-/agent-/note-/ann- or body prefixed with [tari/agent/note/author...])
 // into dashed-underline inline triggers that expand clean hairline cards beneath their block.
 (function () {
-  var META_RE = /^\s*\[(agent|ai|author|me|human|note)(?:\s*:\s*([^|\]]+))?(?:\s*\|\s*([^\]]+))?\]\s*/i;
-  var ID_PREFIX_RE = /^(agent|note|ann)(-|_|\d)/i;
+  var META_RE = /^\s*\[(tari|agent|ai|author|me|human|note)(?:\s*:\s*([^|\]]+))?(?:\s*\|\s*([^\]]+))?\]\s*/i;
+  var ID_PREFIX_RE = /^(tari|agent|note|ann)(-|_|\d)/i;
 
   var ROLE_MAP = {
+    tari: { key: "tari", label: "tari" },
     agent: { key: "agent", label: "AI" },
     ai: { key: "agent", label: "AI" },
     author: { key: "author", label: "作者" },
@@ -60,11 +61,13 @@
   }
 
   function parseAndStripMeta(clonedLi, rawId) {
+    var isTariId = /^tari/i.test(rawId);
+    var isAgentId = /^agent/i.test(rawId);
     var result = {
-      role: /^agent/i.test(rawId) ? "agent" : "note",
-      roleLabel: /^agent/i.test(rawId) ? "AI" : "批注",
+      role: isTariId ? "tari" : (isAgentId ? "agent" : "note"),
+      roleLabel: isTariId ? "tari" : (isAgentId ? "AI" : "批注"),
       kind: "note",
-      kindLabel: /^agent/i.test(rawId) ? "批注" : "",
+      kindLabel: (isTariId || isAgentId) ? "批注" : "",
       date: "",
       hasPrefix: false
     };
@@ -96,7 +99,7 @@
       }
     } else {
       result.kind = "note";
-      result.kindLabel = result.role === "agent" ? "批注" : "";
+      result.kindLabel = (result.role === "agent" || result.role === "tari") ? "批注" : "";
     }
 
     result.date = (m[3] || "").trim();
